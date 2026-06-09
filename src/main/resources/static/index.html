@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Placement Assistant</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .chat-box {
+            width: 420px;
+            height: 650px;
+            background: #1e293b;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #22c55e;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .msg {
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 80%;
+            white-space: pre-wrap;
+        }
+
+        .user {
+            background: #3b82f6;
+            color: white;
+            margin-left: auto;
+        }
+
+        .bot {
+            background: #334155;
+            color: white;
+            margin-right: auto;
+        }
+
+        .input-box {
+            display: flex;
+            padding: 10px;
+            background: #0f172a;
+            border-top: 1px solid #334155;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        button {
+            margin-left: 8px;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            background: #22c55e;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #16a34a;
+        }
+
+        .upload {
+            padding: 10px;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            gap: 10px;
+        }
+
+        .upload input {
+            background: white;
+            padding: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="chat-box">
+
+    <div class="header">
+        🚀 AI Placement Assistant
+        <button onclick="clearChat()"
+            style="position:absolute; right:10px; top:10px; background:red; border:none; color:white; padding:5px 10px; border-radius:5px;">
+            Clear
+        </button>
+    </div>
+
+    <!-- PDF UPLOAD -->
+    <div class="upload">
+        <input type="file" id="fileInput">
+        <button onclick="uploadResume()">Analyze</button>
+    </div>
+
+    <!-- CHAT -->
+    <div id="messages" class="messages"></div>
+
+    <div class="input-box">
+        <input id="input" placeholder="Ask about resume, Java, Spring..." />
+        <button onclick="sendMsg()">Send</button>
+    </div>
+
+</div>
+
+<script>
+let messagesDiv = document.getElementById("messages");
+
+// load history
+window.onload = function () {
+    let saved = localStorage.getItem("chat");
+    if (saved) messagesDiv.innerHTML = saved;
+};
+
+// add message
+function addMessage(text, type) {
+    let div = document.createElement("div");
+    div.classList.add("msg", type);
+    div.innerText = text;
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    localStorage.setItem("chat", messagesDiv.innerHTML);
+}
+
+// send chat
+async function sendMsg() {
+
+    let input = document.getElementById("input");
+    let msg = input.value;
+
+    if (!msg.trim()) return;
+
+    addMessage(msg, "user");
+    input.value = "";
+
+    let res = await fetch("/chat?msg=" + encodeURIComponent(msg));
+    let data = await res.text();
+
+    addMessage(data, "bot");
+}
+
+// upload resume
+async function uploadResume() {
+
+    let file = document.getElementById("fileInput").files[0];
+
+    if (!file) {
+        alert("Select PDF first");
+        return;
+    }
+
+    let formData = new FormData();
+    formData.append("file", file);
+
+    addMessage("📄 Uploading resume...", "user");
+
+    let res = await fetch("/uploadResume", {
+        method: "POST",
+        body: formData
+    });
+
+    let data = await res.text();
+    addMessage(data, "bot");
+}
+
+// clear chat
+function clearChat() {
+    messagesDiv.innerHTML = "";
+    localStorage.removeItem("chat");
+}
+</script>
+
+</body>
+</html>
